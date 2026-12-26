@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1117"><meta name="robots" content="noindex,nofollow"><title>Flower Ledger · Wall display</title>
+<link rel="stylesheet" href="{{url_for('static',filename='kiosk.css')}}"></head>
+{% macro statistics() %}
+<section class="quick-metrics" aria-label="Recorded statistics">
+<article class="display-card mini-metric"><span class="eyebrow">Recorded today</span><strong id="today-use">{{snapshot.today_use|g}}</strong></article>
+<article class="display-card mini-metric"><span class="eyebrow">Used this cycle</span><strong id="cycle-use">{{snapshot.cycle_use|g}}</strong></article>
+{% if not snapshot.summary_only %}
+<article class="display-card mini-metric"><span class="eyebrow">Daily recorded cost</span><strong id="daily-cost">{{snapshot.daily_cost|gbp}}</strong></article>
+<article class="display-card mini-metric"><span class="eyebrow">Daily recorded average</span><strong id="daily-average">{{snapshot.average|g}}</strong></article>
+<article class="display-card mini-metric"><span class="eyebrow">Cycle usage value</span><strong id="cycle-usage-value">{{snapshot.cycle_usage_value|gbp}}</strong></article>
+<article class="display-card mini-metric"><span class="eyebrow">Stock at next delivery</span><strong id="stock-projected">{{snapshot.projected|g}}</strong></article>
+{% endif %}
+</section>
+{% endmacro %}
+<body class="{{'summary-only' if snapshot.summary_only else 'stock-first'}}">
+<main class="kiosk-shell">
+<header class="clock-area"><div class="clock-label"><div class="brandline"><span class="brand-dot"></span>Flower Ledger</div><div id="local-date" class="clock-date">Local time · UK</div></div><time class="clock-time" id="local-time">—:—</time></header>
+{% if not snapshot.summary_only %}
+<section class="display-card jar-section" aria-labelledby="stock-heading">
+<div class="section-title"><div><h1 id="stock-heading">Containers in stock</h1><p id="stock-count">{{snapshot.stock_count}} stocked</p></div><div class="stock-summary"><strong id="remaining">{{snapshot.remaining|g}}</strong><span id="stock-value">{{snapshot.stock_value|gbp}} remaining value</span></div></div>
+<div class="jar-grid" id="jar-list">
+{% for jar in snapshot.jars %}
+<div class="jar-row{{' low' if jar.remaining<=2 else ''}}"><div class="jar-name">{{jar.name}}</div><strong class="jar-weight">{{jar.remaining|g}}</strong><progress value="{{jar.remaining}}" max="{{jar.capacity}}" aria-label="{{jar.name}} remaining stock"></progress></div>
+{% else %}<p class="no-jars">No stocked containers</p>{% endfor %}
+</div>
+</section>
+{% endif %}
+<section class="hero-grid" aria-label="Inventory and delivery">
+{% if snapshot.summary_only %}
+<article class="display-card stock-card"><span class="eyebrow">Current inventory</span><strong class="hero-value" id="remaining">{{snapshot.remaining|g}}</strong><span class="hero-sub" id="stock-count">{{snapshot.stock_count}} stocked</span></article>
+{% endif %}
+<article class="display-card delivery-card"><span class="eyebrow">Next delivery</span><div class="delivery-count"><strong class="hero-value delivery-value" id="delivery-days">—</strong><span class="hero-sub" id="delivery-time">—</span></div><span class="stock-value" id="delivery-date">—</span><div class="cycle-line"><span id="cycle-day">—</span><progress id="cycle-progress" max="28" value="{{snapshot.cycle_day or 0}}" aria-label="Current cycle day"></progress></div></article>
+{% if not snapshot.summary_only %}{{statistics()}}{% endif %}
+</section>
+{% if snapshot.summary_only %}{{statistics()}}{% endif %}
+<footer><span class="status-dot" id="status-dot"></span><span id="connection-status" role="status">Connecting…</span><span class="footer-label">LOCAL · READ ONLY</span></footer>
+</main>
+<script id="kiosk-boot" type="application/json" data-status-url="{{status_url}}">{{snapshot|tojson}}</script><script src="{{url_for('static',filename='kiosk.js')}}"></script>
+</body></html>
